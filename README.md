@@ -1,244 +1,478 @@
-🚆 RAILRAKSHA
-Explainable AI-Based Predictive Train Traffic Conflict Detection, 3D Digital Twin & Decision Support System
+# 🚆 RailRaksha – AI-Assisted Railway Traffic Monitoring, Conflict Detection & Scheduling
 
-Show Image Show Image Show Image Show Image Show Image
+**An Explainable AI-Based Railway Traffic Management System with 3D Digital Twin Simulation, Predictive Risk Classification and Human-in-the-Loop Decision Support.**
 
-RAILRAKSHA is an open-source, browser-based 3D Digital Twin and Explainable AI (XAI) framework that predicts train-pair headway conflicts 45–90 seconds ahead of a hard separation breach, explains why an alert was raised, and recommends precedence / loop-line hold decisions to section controllers.
+RailRaksha is an academic railway traffic monitoring and scheduling prototype developed to demonstrate how 3D simulation, Machine Learning and Explainable AI can work together to identify potential train conflicts, understand their causes and compare possible traffic recovery strategies.
 
-⚠️ Academic prototype. RAILRAKSHA is a human-in-the-loop, advisory decision-support demonstrator. It is not SIL-4 certified and does not replace Kavach or any certified ATP hardware.
+The project combines an interactive 3D railway corridor, synthetic railway telemetry, multiple ML classifiers, SHAP/LIME-style explanations and a separate train-status monitoring interface.
 
-📌 Table of Contents
-Problem Statement
-Key Features
-System Architecture
-Simulation Setup
-Core Physics & Formulas
-Machine Learning Pipeline
-Results
-Explainability (SHAP + LIME)
-Operator Decision Card
-Tech Stack
-Getting Started
-Project Structure
-Limitations
-Future Work
-Team
-Citation
-🎯 Problem Statement
+**Institution:** The NorthCap University, Gurugram  
+**Department:** Computer Science and Engineering (Data Science)  
+**Academic Session:** 2026–2027
 
-Aligned with Smart India Hackathon SIH-25022: AI-Powered Train Traffic Control and Optimization System (Ministry of Railways).
+## 👨‍💻 Project Team
 
-Dense mixed-traffic corridors (Vande Bharat, Rajdhani, freight) face headway compression from weather-induced adhesion loss, station-throat bottlenecks and slow freight clearance.
+**Developed at The NorthCap University, Gurugram**
 
-Layer	Today	Gap
-Kavach (ATP)	Enforces emergency braking after a signal/speed authority is violated	Reactive, not predictive
-Section controllers	Fixed-block panels & manual stringline charts	No real-time, physics-informed lookahead
-Academic ML for rail	Mostly macro delay prediction	Opaque "black boxes" that dispatchers can't audit
+| Team Member | University ID |
+|---|---|
+| Saiyam Taneja | 23CSU273 |
+| Sahil Mallick | 23CSU271 |
+| Sarthak Sabharwal | 23CSU284 |
 
-RAILRAKSHA fills this gap with a proactive, explainable, interactive advisory layer.
+### Faculty Supervisors
 
-✨ Key Features
-🔮 Predictive conflict detection — classifies train pairs into CLEAR / CAUTION / DANGER using Time-to-Collision (TTC), net gap, closing speed, weather and station-throat context.
-🧠 11-model ML benchmark — Linear, Ridge, Lasso, KNN, MLP, AdaBoost, Gradient Boosting, Random Forest, LightGBM, XGBoost, CatBoost.
-🔍 Dual explainability — global SHAP (TreeExplainer) + case-level LIME surrogates, cross-validated against physical ground truth.
-🌐 Interactive 3D Digital Twin — 4-track electrified corridor, OHE masts, 3-aspect signals, real Indian rolling-stock GLB models (Babylon.js / WebGL).
-🌦️ Dynamic weather physics — Clear, Rain, Snow, Thunderstorm coupled to adhesion speed caps and TTC safety multipliers.
-🛑 Stepped braking controller — realistic integer km/h step-downs instead of instant speed snaps, plus a deterministic physical-separation guardrail.
-❓ What-If "No-AI" estimator — counterfactual time to minimum-gap breach.
-🗣️ Multilingual announcements — Web Speech API in 8 Indian languages (Hindi, English, Bengali, Tamil, Telugu, Marathi, Gujarati, Punjabi).
-📋 Operator Decision Cards — precedence recommendation, siding hold, 300 s What-If impact and SHAP/LIME rationale.
-🏗️ System Architecture
-┌──────────────────────────────┐
-│  Deterministic 10 Hz         │
-│  Kinematic Simulation        │  6 hard-coded trains, 12 km corridor
-└──────────────┬───────────────┘
-               │ telemetry (gap, v_close, TTC, weather, throat)
-               ▼
-┌──────────────────────────────┐
-│  Feature Engineering         │  adaptive thresholds, rolling averages
-└──────────────┬───────────────┘
-               ▼
-┌──────────────────────────────┐
-│  ML Classifier / Regressor   │  CatBoost · XGBoost · LightGBM · ...
-└──────────────┬───────────────┘
-               ▼
-┌──────────────────────────────┐
-│  XAI Layer (SHAP + LIME)     │  < 150 ms attribution
-└──────────────┬───────────────┘
-               ▼
-┌──────────────────────────────┐
-│  3D Digital Twin (Babylon.js)│  alerts · What-If · Decision Cards · audio
-└──────────────────────────────┘
+- Dr. Nidhi Malik
+- Dr. Manvi Breja
 
-Digital Twin subsystems: corridor geometry · GLB rolling-stock calibration · weather & environment · multilingual acoustic announcements · operator console.
+---
 
-🧪 Simulation Setup
+## 📌 Project Overview
 
-No external or proprietary dataset is used — real collision/near-miss telemetry is confidential and rare. Instead, a physics-grounded simulation generates the data.
+Railway corridors often handle multiple trains with different speeds, priorities and operational requirements. When a leading train slows down unexpectedly, following trains may experience reduced headway, increased collision risk and cascading delays.
 
-Corridor: 12,000 m, 30 signalling blocks of 400 m
-Reference station: Z = 1,180 m, platform length 320 m
-Window: 2-hour (120 min) departure window, 10 Hz sampling
-Presets: normal, traffic, conflict; randomized initial headway 90–480 m
-Weather: clear, rain, snow, thunderstorm
-ID	Train	Class	Priority	Departure
-T01	Rajdhani Express (12951)	WAP-7 + 5 LHB	P1	00:05
-T02	Vande Bharat Express (22436)	Semi-high-speed EMU	P1	00:22
-T03	Freight BOXN Rake (58712)	WAG-9 + 8 BOXN	P3	00:45
-T04	Rajdhani Express (12301)	WAP-7 + 5 LHB	P1	01:10
-T05	Vande Bharat Express (20801)	Semi-high-speed EMU	P1	01:32
-T06	Freight Container (58714)	WAG-9 + 8 Container	P3	01:48
-📐 Core Physics & Formulas
+RailRaksha addresses this problem through a virtual railway environment where users can:
 
-Net track gap
+- Visualize railway traffic through an interactive 3D simulation.
+- Monitor train movement, speed and separation.
+- Detect potential train-following conflicts using Time-to-Collision (TTC).
+- Classify traffic conditions into CLEAR, CAUTION and DANGER.
+- Understand model predictions through Explainable AI.
+- Compare simulated traffic recovery and scheduling decisions.
+- View separately sourced third-party train-status information.
 
-G_net = max(0, ΔZ_wrapped − L_leader/2 − L_follower/2)
+The primary objective is to make railway traffic situations more understandable, measurable and easier to analyze through an integrated decision-support interface.
 
-Closing velocity & Time-to-Collision
+## 🎯 Key Features
 
-V_close = max(0, (V_follower − V_leader) / 3.6)
-TTC     = G_net / V_close   if V_close > 0.05 m/s, else ∞
+### 1. Interactive 3D Railway Digital Twin
 
-Context-aware thresholds
+- Browser-based railway simulation using Babylon.js and WebGL.
+- Four-track virtual railway corridor.
+- Approximately 12 km simulated corridor.
+- Eight simulated train objects.
+- Train movement visualization with 3D train assets.
+- Camera controls and different viewing perspectives.
+- Railway signals and station environments.
+- Weather scenario simulation, including rain, thunderstorms and fog.
 
-τ_caution_eff = 7.0 s × α_throat × β_weather
-τ_danger_eff  = 3.0 s × α_throat × β_weather
-Factor	Values
-α_throat	1.35 if within 650 m of station, else 1.00
-β_weather	Clear 1.00 · Rain 1.25 · Thunderstorm 1.40 · Snow 1.55
-Speed caps	Clear 1.00 · Rain 0.78 · Thunderstorm 0.62 · Snow 0.58
+### 2. Railway Conflict Detection
 
-Stepped braking (seconds per 1 km/h step)
+The simulator monitors important traffic parameters:
 
-Mode	Δτ_tick
-Normal	0.42 s
-AI predictive (CAUTION)	0.30 s
-Intermediate (DANGER)	0.16 s
-AI emergency braking	0.09 s
+- Leader train speed.
+- Follower train speed.
+- Net distance between trains.
+- Relative closing velocity.
+- Time-to-Collision (TTC).
+- Weather-related safety adjustment.
+- Station-throat proximity.
 
-Physical guardrail: hard minimum gap G_min = 40 m, target recovery gap 55 m — enforced even when AI assistance is off.
+The system uses deterministic safety checks to demonstrate potential conflict situations and simulated braking responses.
 
-What-If No-AI breach time
+### 3. Machine Learning-Based Risk Classification
 
-t_breach = max(0, G_net − G_min) / V_close      (flag if < 25 s)
-🤖 Machine Learning Pipeline
-Targets: 3-class risk state (CLEAR / CAUTION / DANGER) and continuous risk score ∈ [0, 1]
-Validation: chronological window split (70 / 15 / 15) + scenario-stratified 5-fold CV to limit temporal leakage
-Tuning: GridSearchCV / Bayesian search, early stopping
-Metrics: Precision, Recall, Macro F1, Brier score, RMSE, MAE, R², correlation
-Preprocessing: StandardScaler (linear models), MinMaxScaler (KNN), native categorical handling (CatBoost)
-📊 Results
+RailRaksha implements three machine learning classifiers:
 
-Held-out test window, 3-class classification + continuous risk regression:
+- Random Forest
+- CatBoost
+- XGBoost
 
-Model	Macro F1	Precision	Recall	Brier ↓	RMSE ↓	R²
-CatBoost	0.9640	0.9662	0.9619	0.0281	0.1842	0.9412
-XGBoost	0.9612	0.9635	0.9590	0.0294	0.1890	0.9381
-LightGBM	0.9541	0.9560	0.9522	0.0332	0.2041	0.9278
-Random Forest	0.9483	0.9510	0.9457	0.0390	0.2153	0.9196
-Gradient Boosting	0.9320	0.9345	0.9296	0.0465	0.2480	0.8934
-MLP	0.9152	0.9180	0.9125	0.0542	0.2764	0.8675
-AdaBoost	0.8940	0.8975	0.8906	0.0680	0.3120	0.8312
-Linear / Logistic	0.8421	0.8460	0.8383	0.0915	0.3852	0.7428
-Ridge (L2)	0.8394	0.8430	0.8359	0.0928	0.3881	0.7389
-Lasso (L1)	0.8310	0.8352	0.8269	0.0964	0.3960	0.7281
-KNN (k=7)	0.8180	0.8225	0.8136	0.1045	0.4280	0.6824
-Engineering outcomes
-Component	Target	Achieved
-Simulation core	≥ 4 trains, ≥ 8 blocks, 10 Hz	6 trains, 30 blocks, 10 Hz
-Classifier	≥ 92% P/R/F1, Brier < 0.08	96.4% F1, Brier 0.0281
-Warning lead time	45–90 s	52–88 s
-XAI latency & fidelity	< 150 ms, 100% sign agreement	38–112 ms, 100%
-3D rendering	60 FPS	60 FPS (Chromium)
+The models classify synthetic railway telemetry into three risk categories:
 
-Results are measured on simulated telemetry; they demonstrate the methodology, not real-world operational performance.
+| Category | Meaning |
+|---|---|
+| CLEAR | No conflict condition under the defined rules |
+| CAUTION | Potentially developing traffic conflict |
+| DANGER | High simulated conflict risk |
 
-🔍 Explainability (SHAP + LIME)
+### 4. Explainable Artificial Intelligence (XAI)
 
-Global SHAP importance (mean |φ|)
+RailRaksha integrates explainability techniques to make model predictions easier to understand.
 
-Rank	Feature	Mean |φ|
-1	Time-to-Collision	0.384
-2	Net track gap	0.312
-3	Closing velocity	0.248
-4	Weather adhesion	0.176
-5	Station-throat proximity	0.142
+**SHAP (SHapley Additive exPlanations)**
 
-LIME converts individual alerts into readable rules (e.g., TTC ≤ 3.0 s, Net_Gap ≤ 65 m) that mirror a controller's mental rulebook. A SHAP–LIME mirror plot cross-validates the top drivers, and explanation signs are checked against kinematic ground truth.
+- Identifies the contribution of individual features to model predictions.
+- Helps understand which parameters influence a risk classification.
 
-📋 Operator Decision Card
+**LIME-style Local Explanation**
 
-Example generated for a Vande Bharat vs. Freight convergence near the station throat:
+- Uses local perturbations around an individual prediction.
+- Builds a weighted Ridge Regression surrogate.
+- Displays local feature contributions.
 
-Field	Recommendation
-Alert	CAUTION — headway compression approaching station throat
-Precedence	Grant main-line precedence to T05 (20801 Vande Bharat)
-Siding hold	Hold T03 (58712 Freight) on loop track L2 for 4.2 min
-What-If (300 s)	Express delay 0 min · freight delay 4.2 min · throughput preserved
-Counterfactual	No-AI breach avoided (t_breach = 19.4 s)
-Actions	ACCEPT DISPATCH PLAN · MODIFY HOLD TIME · RUN WHAT-IF SIMULATION
-🛠️ Tech Stack
-Area	Tools
-ML	Python, scikit-learn, XGBoost, LightGBM, CatBoost
-Explainability	SHAP, LIME
-Data & plots	Pandas, NumPy, Matplotlib
-3D / Frontend	HTML5, JavaScript, Babylon.js (WebGL)
-Audio	Web Speech API (SpeechSynthesisUtterance)
-Planned backend	FastAPI + WebSocket
-🚀 Getting Started
-Prerequisites
-Python 3.10+
-A modern Chromium-based browser (for the 3D Digital Twin)
-Installation
-bash
-git clone https://github.com/<your-username>/<your-repo>.git
-cd <your-repo>
+This makes the ML advisory layer more interpretable rather than presenting only a predicted class.
 
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
+### 5. AI-Assisted Traffic Scheduling
 
-pip install -r requirements.txt
-Run the Digital Twin
+The project includes a traffic operations and scheduling interface to examine possible traffic recovery decisions.
 
-Open RailRaksha_FIXED.html in Chrome/Edge, or serve it locally:
+Key capabilities include:
 
-bash
-python -m http.server 8000
-# then visit http://localhost:8000/RailRaksha_FIXED.html
+- Comparing baseline and alternative traffic recovery choices.
+- Simulating train holding and staggered restart strategies.
+- Reviewing train priority and operational context.
+- Examining potential delay propagation.
+- Exploring hypothetical what-if scenarios.
+- Keeping scheduling recommendations subject to human review.
 
-Make sure the .glb 3D assets sit next to the HTML file (or update their paths). If an asset fails to load, the twin falls back to procedural geometry.
+### 6. Live Train Status Integration
 
-Train & evaluate models
-bash
-python train_models.py          # benchmark all 11 models
-python explain.py               # SHAP + LIME analysis
+RailRaksha includes an optional read-only integration with the RailRadar API.
 
-(Adjust script names to match your repository.)
+Features include:
 
-📁 Project Structure
-RailRaksha/
-├── RailRaksha_FIXED.html        # Babylon.js 3D Digital Twin + operator console
-├── assets/                      # GLB models (Vande Bharat, WAP-7, WAG-9, LHB coaches)
-├── simulation/                  # 10 Hz kinematic simulation engine
-├── models/                      # ML training & evaluation
-├── explainability/              # SHAP / LIME analysis
-├── figures/                     # plots used in the paper
-├── docs/                        # report, presentation, research paper
+- Train-status lookup.
+- Route and station metadata.
+- Reported delay information.
+- Manual refresh functionality.
+- API request quota tracking.
+- SQLite-based response caching.
+- Snapshot-based status history.
+
+External train-status information is kept separate from the simulated railway movement. It is not treated as verified train GPS or signalling information.
+
+---
+
+## 🏗️ System Architecture
+
+RailRaksha follows a layered architecture consisting of a frontend simulation, backend services, synthetic data generation, ML inference and an optional external status provider.
+
+### Architecture Workflow
+
+```text
+                 RAILRAKSHA SYSTEM
+                         |
+          +--------------+--------------+
+          |                             |
+     FRONTEND LAYER                BACKEND LAYER
+          |                             |
+   HTML / CSS / JS                  Python
+          |                             |
+      Babylon.js                    FastAPI
+          |                             |
+   3D Railway Scene             REST API Services
+          |                             |
+   Train Monitoring          +----------+----------+
+          |                  |                     |
+   Conflict Detection    Synthetic Data       ML Models
+          |                  |                     |
+   TTC & Gap Checks       Generation         RF / CatBoost
+          |                                     / XGBoost
+          |                                         |
+          |                                    XAI ENGINE
+          |                                      SHAP
+          |                                   LIME-style
+          |                                         |
+          +----------------+------------------------+
+                           |
+                    Decision Support
+                           |
+                     Human Review
+
+             EXTERNAL STATUS LAYER
+                        |
+                    RailRadar
+                        |
+                  SQLite Cache
+                        |
+               Read-Only Status Data
+```
+
+### Technology Responsibilities
+
+| Component | Technology | Responsibility |
+|---|---|---|
+| Frontend | HTML, CSS, JavaScript | User interface and controls |
+| 3D Engine | Babylon.js, WebGL | Railway visualization |
+| 3D Assets | GLB | Train models and objects |
+| Backend | Python, FastAPI | API and model services |
+| Data Processing | Pandas, NumPy | Synthetic telemetry |
+| Machine Learning | Scikit-learn | Random Forest |
+| Boosting | CatBoost, XGBoost | Risk classification |
+| Explainability | SHAP | Feature attribution |
+| Local Explanation | Ridge Regression | LIME-style explanations |
+| Database | SQLite | Status response caching |
+| External API | RailRadar | Read-only train-status information |
+
+---
+
+## 📊 Synthetic Dataset & Data Generation
+
+One of the major challenges in railway safety research is the limited availability of publicly accessible, verified railway collision and near-miss telemetry.
+
+To address this limitation, RailRaksha implements a reproducible synthetic railway telemetry generation pipeline.
+
+The dataset is generated using controlled railway traffic scenarios and predefined physical risk conditions.
+
+### Dataset Statistics
+
+| Parameter | Value |
+|---|---:|
+| Total scenarios | 36 |
+| Frames per scenario | 180 |
+| Total synthetic records | 6,480 |
+| Training records | 3,780 |
+| Validation records | 1,260 |
+| Testing records | 1,440 |
+| Risk classes | 3 |
+| ML features | 10 |
+
+### Dataset Splitting
+
+The dataset is divided by complete scenario groups instead of randomly splitting individual frames.
+
+| Subset | Scenarios | Records |
+|---|---:|---:|
+| Training | 21 | 3,780 |
+| Validation | 7 | 1,260 |
+| Testing | 8 | 1,440 |
+
+This prevents frames from the same generated scenario from appearing in multiple subsets.
+
+### ML Feature Engineering
+
+The synthetic telemetry dataset contains ten features:
+
+| Feature | Description |
+|---|---|
+| leader_speed_kmh | Speed of the leading train |
+| follower_speed_kmh | Speed of the following train |
+| closing_velocity_mps | Relative closing speed |
+| net_gap_m | Distance between trains |
+| ttc_s | Time-to-Collision |
+| distance_station_throat_m | Distance from station throat |
+| weather_safety_multiplier | Environmental adjustment factor |
+| priority | Simulated train priority |
+| block_occupancy | Simulated block occupancy |
+| hold_duration_s | Train holding duration |
+
+### Risk Label Generation
+
+The dataset uses predefined rules to generate three risk labels.
+
+Let:
+
+- Gap = Net distance between trains.
+- TTC = Time-to-Collision.
+- F = Weather and station adjustment factor.
+
+The synthetic classification conditions are:
+
+**DANGER**
+- Gap ≤ 40 metres OR TTC ≤ 3 × F.
+
+**CAUTION**
+- Gap ≤ 65 metres OR TTC ≤ 7 × F, provided the DANGER condition is not satisfied.
+
+**CLEAR**
+- Neither DANGER nor CAUTION condition is satisfied.
+
+These thresholds are experimental simulation rules, not official railway safety standards.
+
+---
+
+## 🧠 Machine Learning Methodology
+
+Three supervised machine learning algorithms are trained and compared using the generated synthetic telemetry dataset.
+
+### 1. Random Forest
+
+Random Forest is used as an ensemble baseline for classifying railway traffic risk.
+
+It combines multiple decision trees to classify observations into CLEAR, CAUTION and DANGER.
+
+### 2. CatBoost
+
+CatBoost is implemented as a gradient-boosting classifier.
+
+Configuration used:
+- Iterations: 180
+- Depth: 6
+
+### 3. XGBoost
+
+XGBoost is implemented to capture nonlinear relationships between railway traffic features.
+
+Configuration used:
+- Estimators: 150
+- Maximum Depth: 5
+- Learning Rate: 0.07
+- Subsample: 0.9
+
+### Model Training Pipeline
+
+1. Generate synthetic railway scenarios.
+2. Extract and prepare ten telemetry features.
+3. Generate risk labels using predefined rules.
+4. Divide the dataset by scenario groups.
+5. Train Random Forest, CatBoost and XGBoost.
+6. Evaluate the models on held-out scenarios.
+7. Generate predictions and model explanations.
+8. Compare classification metrics.
+
+---
+
+## 📈 Model Performance & Evaluation
+
+The models are evaluated using:
+
+- Accuracy
+- Macro F1-score
+- Confusion Matrix
+- DANGER-class false negatives
+- DANGER-class false positives
+
+### Held-Out Synthetic Test Results
+
+| Model | Accuracy | Macro F1 | Missed DANGER |
+|---|---:|---:|---:|
+| Random Forest | 99.51% | 98.27% | 1 |
+| CatBoost | 99.44% | 97.97% | 1 |
+| XGBoost | 99.58% | 98.59% | 0 |
+| Exact Target Rule | 100% | 100% | 0 |
+
+<sub>Results are from the final project report's synthetic held-out test evaluation.</sub>
+
+### Key Observations
+
+- XGBoost achieved the highest recorded test accuracy and Macro F1-score among the three ML classifiers.
+- Random Forest and CatBoost also demonstrated high agreement with the generated risk labels.
+- The exact target rule achieved 100% because it is the rule used to generate the labels.
+
+These metrics measure how well the models reproduce synthetic classification rules. They do not establish real-world accident prediction accuracy or railway safety improvements.
+
+---
+
+## ⚙️ Core Mathematical Concepts
+
+### 1. Relative Closing Velocity
+
+The relative closing velocity is calculated as:
+
+\[
+V_c = \frac{V_f - V_l}{3.6}
+\]
+
+Where:
+
+- \(V_f\) = Follower speed in km/h.
+- \(V_l\) = Leader speed in km/h.
+- \(V_c\) = Relative closing velocity in m/s.
+
+### 2. Time-to-Collision (TTC)
+
+\[
+TTC = \frac{\text{Net Gap}}{\text{Closing Velocity}}
+\]
+
+TTC represents the estimated time before two following trains reach the same position under the simplified constant-relative-speed assumption.
+
+If the closing velocity is zero or negative, the following train is not closing on the leading train under this calculation.
+
+### 3. Risk Classification
+
+The TTC and net-gap values are evaluated against predefined thresholds and an environmental adjustment factor to determine the synthetic risk category.
+
+---
+
+## 🖥️ Application Modules
+
+RailRaksha organizes its functionality into multiple operational interfaces.
+
+| Module | Functionality |
+|---|---|
+| Overview | System overview and traffic information |
+| Train Monitor | Train movement and telemetry monitoring |
+| Conflict Centre | Conflict identification and risk analysis |
+| AI Dispatch | Traffic planning and recovery decisions |
+| Digital Twin | Interactive 3D railway environment |
+| Assistant | AI-assisted interaction |
+| Tools | Supporting system utilities |
+| Data Studio | External status and data management |
+
+```text
+RailRaksha-project/
+│
+├── RailRaksha_SIH25022_RESEARCH_V2.html
+├── RailRaksha_Timetable_Operations_Dashboard.html
+│
+├── railraksha_data_layer.js
+├── railraksha_data_studio.js
+├── railraksha_live_panel.js
+│
+├── backend/
+│   ├── app.py
+│   ├── generate_data.py
+│   ├── train.py
+│   └── railway_live.py
+│
+├── data/
+│   ├── exports/
+│   │   └── synthetic_telemetry.csv
+│   │
+│   ├── scenarios/
+│   │   └── catalog.json
+│   │
+│   └── models/
+│       ├── random_forest.joblib
+│       ├── catboost.joblib
+│       ├── xgboost.joblib
+│       └── evaluation.json
+│
+├── assets/
+│   └── trains/
+│       └── GLB train models
+│
+├── tests/
+│   ├── test_pipeline.py
+│   ├── test_railway_live.py
+│   └── test_budget_and_fleet.py
+│
 ├── requirements.txt
 └── README.md
+```
 
-(Update to match your actual folder layout.)
+---
+
+## 🔬 Research Contribution
+
+RailRaksha explores the integration of multiple technologies in a single railway traffic decision-support prototype.
+
+Its major contributions include:
+
+1. **Interactive Railway Simulation:** A 3D railway environment for observing train movement and conflict scenarios.
+
+2. **Synthetic Telemetry Generation:** A reproducible dataset generation pipeline for controlled railway traffic experiments.
+
+3. **Multi-Model Comparison:** Evaluation of Random Forest, CatBoost and XGBoost for three-class risk classification.
+
+4. **Explainable AI:** Integration of SHAP and LIME-style local explanations to understand model predictions.
+
+5. **Traffic Decision Support:** A human-reviewed interface for comparing simulated traffic recovery strategies.
+
+6. **Data Provenance:** Separation of simulated railway states, synthetic ML outputs and third-party reported train-status information.
+
+---
+
+## 🚀 Future Scope
+
+- Integration of independently verified railway operational datasets.
+- Evaluation on real-world train movement and conflict records.
+- Advanced railway timetable optimization algorithms.
+- Reinforcement Learning for traffic recovery planning.
+- More realistic braking-distance and train-dynamics simulation.
+- Integration of validated railway infrastructure geometry.
+- Improved uncertainty estimation and probability calibration.
+- Advanced multi-train traffic prediction.
+- Stronger backend security and deployment architecture.
+
+---
 
 
-👥 Team
 
-Students (B.Tech CSE – Data Science, The NorthCap University, Gurugram)
 
-Sahil Mallick (23CSU271)
-Saiyam Taneja (23CSU273)
-Sarthak Sabharwal (23CSU284)
 
-Faculty guidance
+## 🔗 Project Repository
 
-Dr. Nidhi Malik — Associate Professor, Dept. of CSE, NCU
-Dr. Manvi Breja — Assistant Professor, Dept. of CSE, NCU
+[GitHub – RailRaksha](https://github.com/SaiyamTaneja/RailRaksha-project)
